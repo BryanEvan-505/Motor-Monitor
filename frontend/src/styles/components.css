@@ -1,0 +1,161 @@
+
+/* ================================
+   STATUS BADGES
+================================ */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.status-badge.healthy {
+  color: var(--color-sage);
+  background: rgba(156, 176, 128, 0.12);
+  border-color: var(--color-moss);
+}
+
+.status-badge.warning {
+  color: #D8B76A;
+  background: rgba(216, 183, 106, 0.12);
+  border-color: #8A7545;
+}
+
+.status-badge.critical {
+  color: #E58A8A;
+  background: rgba(229, 138, 138, 0.12);
+  border-color: #925454;
+}
+
+/* ================================
+   REUSABLE CARDS
+================================ */
+
+.ui-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.ui-card:hover {
+  border-color: var(--color-moss);
+}
+
+.ui-card-header {
+  padding: 20px 22px 12px;
+}
+
+.ui-card-header h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ui-card-header p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ui-card-body {
+  padding: 16px 22px 22px;
+}
+
+/* ================================
+   BUTTONS
+================================ */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 18px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.ui-button.primary {
+  background: var(--color-forest);
+  color: var(--color-white);
+}
+
+.ui-button.primary:hover {
+  background: var(--color-moss);
+}
+
+.ui-button.secondary {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.ui-button.secondary:hover {
+  border-color: var(--color-sage);
+}
+
+.ui-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ================================
+   PAGE HEADINGS
+================================ */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.page-heading-text h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.page-heading-text p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.page-heading-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

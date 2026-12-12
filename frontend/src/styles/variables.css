@@ -1,0 +1,28 @@
+
+:root {
+  /* Brand palette */
+  --color-sage: #9CB080;
+  --color-moss: #618764;
+  --color-forest: #2B5748;
+  --color-charcoal: #273338;
+
+  /* Supporting colours */
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+
+  /* Application backgrounds */
+  --bg-primary: #273338;
+  --bg-secondary: #15533f;
+  --bg-card: #273338;
+
+  /* Typography */
+  --text-primary: #FFFFFF;
+  --text-secondary: #C5CEC7;
+
+  /* Accents */
+  --accent-primary: #48964e;
+  --accent-secondary: #a1c471;
+
+  /* Borders */
+  --border-color: #2B5748;
+}

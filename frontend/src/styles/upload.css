@@ -1,0 +1,317 @@
+
+/* ================================
+   UPLOAD PAGE
+================================ */
+
+.upload-page {
+  max-width: 1200px;
+}
+
+.upload-card {
+  margin-bottom: 24px;
+}
+
+.upload-dropzone {
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  border: 2px dashed var(--color-forest);
+  border-radius: 10px;
+  background: rgba(21, 83, 63, 0.08);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.dragging {
+  border-color: var(--color-sage);
+  background: rgba(156, 176, 128, 0.08);
+}
+
+.upload-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: rgba(156, 176, 128, 0.12);
+  color: var(--color-sage);
+}
+
+.upload-dropzone h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text-primary);
+}
+
+.upload-dropzone p {
+  margin: 9px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.upload-format {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--color-sage);
+}
+
+/* ================================
+   SELECTED FILE
+================================ */
+
+.selected-file {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(21, 83, 63, 0.12);
+  color: var(--color-sage);
+}
+
+.selected-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.selected-file-info strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-file-info span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.file-success {
+  color: var(--color-sage);
+}
+
+.remove-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.remove-file:hover {
+  background: rgba(229, 138, 138, 0.12);
+  color: #E58A8A;
+}
+
+/* ================================
+   UPLOAD ACTIONS
+================================ */
+
+.upload-error {
+  margin-top: 14px;
+  color: #E58A8A;
+  font-size: 12px;
+}
+
+.upload-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+/* ================================
+   DATASET GUIDELINES
+================================ */
+
+.upload-guidelines {
+  padding: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.upload-guidelines h3 {
+  margin: 0 0 15px;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.upload-guidelines ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+}
+
+.upload-guidelines li {
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.upload-guidelines li:last-child {
+  margin-bottom: 0;
+}
+
+/* ================================
+   DATASET PREVIEW
+================================ */
+
+.preview-card {
+  margin-bottom: 24px;
+}
+
+.dataset-summary {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.dataset-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 130px;
+  padding: 15px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(21, 83, 63, 0.12);
+}
+
+.dataset-summary span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.dataset-summary strong {
+  color: var(--color-sage);
+  font-size: 22px;
+}
+
+.preview-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.preview-table th {
+  padding: 14px 18px;
+  background: var(--bg-secondary);
+  color: var(--color-sage);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.preview-table td {
+  padding: 13px 18px;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.preview-table tbody tr:hover {
+  background: rgba(97, 135, 100, 0.10);
+}
+
+/* ================================
+   SIGNAL CONFIGURATION
+================================ */
+
+.configuration-card {
+  margin-bottom: 24px;
+}
+
+.configuration-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.configuration-field label {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.configuration-field select,
+.configuration-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  outline: none;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.configuration-field select:focus,
+.configuration-field input:focus {
+  border-color: var(--color-sage);
+}
+
+.configuration-field span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.configuration-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  color: var(--color-sage);
+  font-size: 12px;
+}
+
+/* ================================
+   WAVEFORM CHART
+================================ */
+
+.waveform-card {
+  margin-bottom: 24px;
+}
+
+.waveform-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  color: var(--color-sage);
+  font-size: 12px;
+}
+
+.waveform-chart {
+  width: 100%;
+  min-height: 380px;
+}

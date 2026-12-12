@@ -1,45 +1,77 @@
+//import './App.css'
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
-import './App.css'
+import PageHeader from './components/common/PageHeader'
+import Card from './components/common/Card'
+import StatusBadge from './components/common/StatusBadge'
+import Button from './components/common/Button'
+import Overview from './pages/Overview'
+import Upload from './pages/Upload'
+
 
 function PagePlaceholder({ title, description }) {
   return (
     <div className="placeholder-page">
-      <h2>{title}</h2>
-      <p>{description}</p>
+      <PageHeader
+        title={title}
+        description={description}
+      />
+
+      <div className="placeholder-grid">
+        <Card
+          title="Motor 001"
+          subtitle="Bearing condition overview"
+        >
+          <div className="placeholder-card-content">
+            <StatusBadge status="healthy" />
+            <p>
+              Vibration analysis is within the healthy baseline.
+            </p>
+            <Button
+              onClick={() => alert('Opening motor analysis...')}
+            >
+              View Analysis
+            </Button>
+          </div>
+        </Card>
+
+        <Card
+          title="System Status"
+          subtitle="Frontend environment"
+        >
+          <div className="placeholder-card-content">
+            <StatusBadge
+              status="healthy"
+              label="System Online"
+            />
+            <p>
+              VYBRIX frontend components are running successfully.
+            </p>
+          </div>
+        </Card>
+      </div>
     </div>
   )
 }
+
+
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<AppLayout />}>
+        <Route element={<AppLayout />}>
+
+          <Route path="/" element={<Overview />} />
 
           <Route
-            index
-            element={
-              <PagePlaceholder
-                title="Welcome to VYBRIX"
-                description="Your motor condition monitoring workspace."
-              />
-            }
+            path="/upload"
+            element={<Upload />}
           />
 
           <Route
-            path="upload"
-            element={
-              <PagePlaceholder
-                title="Dataset Upload"
-                description="Upload and configure your vibration datasets."
-              />
-            }
-          />
-
-          <Route
-            path="signal-analysis"
+            path="/signal-analysis"
             element={
               <PagePlaceholder
                 title="Signal Analysis"
@@ -49,45 +81,44 @@ function App() {
           />
 
           <Route
-            path="ramanujan"
+            path="/ramanujan"
             element={
               <PagePlaceholder
                 title="Ramanujan Analysis"
-                description="Explore periodic signal structures using Ramanujan mathematics."
+                description="Explore periodicity and Ramanujan energy features."
               />
             }
           />
 
           <Route
-            path="anomalies"
+            path="/anomalies"
             element={
               <PagePlaceholder
                 title="Anomaly Monitoring"
-                description="Review detected anomalies and signal deviations."
+                description="Review detected deviations from healthy behaviour."
               />
             }
           />
 
           <Route
-            path="reports"
+            path="/reports"
             element={
               <PagePlaceholder
                 title="Reports"
-                description="View and export your analysis reports."
+                description="Review and export analysis reports."
               />
             }
           />
 
           <Route
-            path="settings"
+            path="/settings"
             element={
               <PagePlaceholder
                 title="Settings"
-                description="Configure your VYBRIX application."
+                description="Application preferences and configuration."
               />
             }
           />
-
         </Route>
       </Routes>
     </BrowserRouter>
