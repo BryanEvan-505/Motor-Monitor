@@ -1,0 +1,452 @@
+/* ================================
+   TOPBAR STATUS STATES
+================================ */
+
+.system-status.offline {
+  border-color: #925454;
+  color: #E58A8A;
+}
+
+.system-status.checking {
+  border-color: #8A7545;
+  color: #D8B76A;
+}
+
+/* ================================
+   BANNERS & ALERTS
+================================ */
+
+.disclaimer-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: rgba(21, 83, 63, 0.16);
+  color: var(--color-sage);
+}
+
+.disclaimer-banner p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.disclaimer-banner strong {
+  color: var(--text-primary);
+}
+
+.disclaimer-banner code,
+.placeholder-card-content code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--color-sage);
+  font-size: 11px;
+}
+
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.inline-alert.error {
+  color: #E58A8A;
+  background: rgba(229, 138, 138, 0.10);
+  border-color: #925454;
+}
+
+.inline-alert.warning {
+  color: #D8B76A;
+  background: rgba(216, 183, 106, 0.10);
+  border-color: #8A7545;
+}
+
+.inline-alert.success {
+  color: var(--color-sage);
+  background: rgba(156, 176, 128, 0.12);
+  border-color: var(--color-moss);
+}
+
+/* ================================
+   OVERVIEW & SHARED LAYOUTS
+================================ */
+
+.overview-actions,
+.header-status-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.baseline-status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.baseline-status-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.baseline-status-title svg {
+  color: var(--color-sage);
+}
+
+.baseline-usability-note {
+  margin: 14px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.baseline-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.baseline-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(21, 83, 63, 0.12);
+}
+
+.baseline-meta-item span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.baseline-meta-item strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.baseline-status-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.latest-summary-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.empty-state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  color: var(--text-secondary);
+}
+
+.empty-state-block p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ================================
+   UPLOAD WORKFLOW TABS & MULTI-FILE
+================================ */
+
+.mode-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.mode-tab:hover {
+  border-color: var(--color-moss);
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  background: var(--color-forest);
+  border-color: var(--color-sage);
+  color: var(--color-white);
+}
+
+.upload-baseline-banner {
+  margin-bottom: 24px;
+}
+
+.selected-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.selected-files-list .selected-file {
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.selected-file.selected-preview {
+  border-color: var(--color-sage);
+}
+
+.preview-chip {
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  font-size: 10px;
+  color: var(--color-sage);
+}
+
+.result-highlight-card {
+  margin-bottom: 24px;
+  border-color: var(--color-moss);
+}
+
+.result-highlight-card .preview-table-wrapper {
+  margin-top: 18px;
+}
+
+/* ================================
+   SIGNAL ANALYSIS & ANOMALIES
+================================ */
+
+.signal-analysis-page,
+.anomalies-page,
+.reports-page,
+.settings-page,
+.ramanujan-page {
+  max-width: 1240px;
+}
+
+.signal-analysis-page > .ui-card,
+.chart-card,
+.verdict-card {
+  margin-bottom: 22px;
+}
+
+.signal-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+
+.metric-value-sm {
+  font-size: 22px !important;
+}
+
+.session-selector-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(21, 83, 63, 0.12);
+}
+
+.session-selector-bar label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.session-selector-bar select {
+  flex: 1;
+  max-width: 480px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.chart-container {
+  width: 100%;
+}
+
+.verdict-card.verdict-normal {
+  border-color: var(--color-moss);
+}
+
+.verdict-card.verdict-anomalous {
+  border-color: #925454;
+}
+
+.verdict-card.verdict-inconclusive {
+  border-color: #8A7545;
+}
+
+.verdict-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.verdict-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.verdict-normal .verdict-title svg {
+  color: var(--color-sage);
+}
+
+.verdict-anomalous .verdict-title svg {
+  color: #E58A8A;
+}
+
+.verdict-inconclusive .verdict-title svg {
+  color: #D8B76A;
+}
+
+.verdict-title h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text-primary);
+}
+
+.verdict-title p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.backend-note-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: rgba(21, 83, 63, 0.12);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.backend-note-box strong {
+  color: var(--text-primary);
+}
+
+.anomalies-page .overview-grid {
+  margin-bottom: 22px;
+}
+
+.preview-table.clickable-rows tbody tr {
+  cursor: pointer;
+}
+
+.preview-table.clickable-rows tbody tr.active-row {
+  background: rgba(156, 176, 128, 0.14);
+}
+
+/* ================================
+   REPORTS, RAMANUJAN & SETTINGS
+================================ */
+
+.reports-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.placeholder-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.placeholder-card-content p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.placeholder-feature-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.settings-limits {
+  margin-top: 18px;
+}
+
+@media (max-width: 1100px) {
+  .signal-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .page-heading-action {
+    display: none !important;
+  }
+
+  .main-area {
+    margin-left: 0 !important;
+  }
+}

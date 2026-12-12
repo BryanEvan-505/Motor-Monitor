@@ -14,19 +14,25 @@
   border: 1px solid transparent;
 }
 
-.status-badge.healthy {
+.status-badge.healthy,
+.status-badge.normal {
   color: var(--color-sage);
   background: rgba(156, 176, 128, 0.12);
   border-color: var(--color-moss);
 }
 
-.status-badge.warning {
+.status-badge.warning,
+.status-badge.inconclusive,
+.status-badge.insufficient,
+.status-badge.checking {
   color: #D8B76A;
   background: rgba(216, 183, 106, 0.12);
   border-color: #8A7545;
 }
 
-.status-badge.critical {
+.status-badge.critical,
+.status-badge.anomalous,
+.status-badge.offline {
   color: #E58A8A;
   background: rgba(229, 138, 138, 0.12);
   border-color: #925454;

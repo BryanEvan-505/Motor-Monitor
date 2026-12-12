@@ -1,190 +1,369 @@
-
-import { useState, useRef } from 'react'
-import Papa from 'papaparse'
-import Plot from 'react-plotly.js'
-
+import { useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   UploadCloud,
   FileSpreadsheet,
   X,
   CheckCircle2,
-  Activity
+  Activity,
+  AlertCircle,
+  Database,
+  ArrowRight
 } from 'lucide-react'
-
 import Card from '../components/common/Card'
 import Button from '../components/common/Button'
 import PageHeader from '../components/common/PageHeader'
+import StatusBadge from '../components/common/StatusBadge'
+import BaselineStatusCard from '../components/common/BaselineStatusCard'
+import VibrationChart from '../components/charts/VibrationChart'
+import { useVybrix } from '../hooks/useVybrix'
+import { analyzeRecording, createBaseline } from '../services/api'
+import {
+  MIN_SIGNAL_SAMPLES,
+  countValidSamples,
+  extractWaveformPoints,
+  formatFeatureName,
+  formatFileSize,
+  formatNumber,
+  parseCsvFile
+} from '../utils/formatters'
 
 function Upload() {
-  const [file, setFile] = useState(null)
-  const [dataset, setDataset] = useState(null)
-  const [error, setError] = useState('')
-  const [isDragging, setIsDragging] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const {
+    baselineState,
+    refreshBaseline,
+    recordBaselineCreated,
+    recordAnalysisResult
+  } = useVybrix()
 
+  const requestedMode = searchParams.get('mode')
+  const mode =
+    requestedMode === 'baseline' || requestedMode === 'analyze'
+      ? requestedMode
+      : baselineState.exists
+        ? 'analyze'
+        : 'baseline'
+
+  const setMode = (nextMode) => {
+    setSearchParams({ mode: nextMode })
+    setError('')
+    setSuccessMessage('')
+  }
+
+  const [parsedFiles, setParsedFiles] = useState([])
+  const [previewIndex, setPreviewIndex] = useState(0)
   const [signalColumn, setSignalColumn] = useState('')
-  const [samplingFrequency, setSamplingFrequency] = useState('')
-  const [isConfigured, setIsConfigured] = useState(false)
+  const [samplingFrequency, setSamplingFrequency] = useState(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [latestCreatedBaseline, setLatestCreatedBaseline] = useState(null)
+  const [latestAnalyzeOutcome, setLatestAnalyzeOutcome] = useState(null)
 
   const fileInputRef = useRef(null)
 
-  // FILE UPLOAD AND VALIDATION
+  const resolvedSamplingFrequency =
+    samplingFrequency !== null
+      ? samplingFrequency
+      : mode === 'analyze' && baselineState.exists && baselineState.baseline
+        ? String(baselineState.baseline.sampling_frequency)
+        : ''
 
-  const handleFile = (selectedFile) => {
-    setError('')
-    setFile(null)
-    setDataset(null)
+  const resetFiles = () => {
+    setParsedFiles([])
+    setPreviewIndex(0)
     setSignalColumn('')
-    setSamplingFrequency('')
-    setIsConfigured(false)
-
-    if (!selectedFile) return
-
-    if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
-      setError('Please upload a CSV file.')
-      return
-    }
-
-    if (selectedFile.size > 20 * 1024 * 1024) {
-      setError('File size must not exceed 20 MB.')
-      return
-    }
-
-    if (selectedFile.size === 0) {
-      setError('The selected file is empty.')
-      return
-    }
-
-    Papa.parse(selectedFile, {
-      header: true,
-      skipEmptyLines: 'greedy',
-      dynamicTyping: true,
-
-      complete: (results) => {
-        const fields = results.meta.fields || []
-        const rows = results.data
-
-        if (fields.length === 0 || rows.length === 0) {
-          setError('The CSV must contain headers and data rows.')
-          return
-        }
-
-        if (results.errors.length > 0) {
-          setError('The CSV contains formatting errors.')
-          return
-        }
-
-        const numericFields = fields.filter((field) =>
-          rows.some(
-            (row) =>
-              typeof row[field] === 'number' &&
-              Number.isFinite(row[field])
-          )
-        )
-
-        if (numericFields.length === 0) {
-          setError('No numerical measurement columns were found.')
-          return
-        }
-
-        setFile(selectedFile)
-
-        setDataset({
-          fields,
-          rows,
-          totalRows: rows.length,
-          numericFields
-        })
-
-        setSignalColumn(numericFields[0])
-      },
-
-      error: () => {
-        setError('Unable to read this CSV file.')
-      }
-    })
-  }
-
-  // DRAG AND DROP
-
-  const handleDrop = (event) => {
-    event.preventDefault()
-    setIsDragging(false)
-    handleFile(event.dataTransfer.files[0])
-  }
-
-  // REMOVE FILE
-
-  const removeFile = () => {
-    setFile(null)
-    setDataset(null)
     setError('')
-    setSignalColumn('')
-    setSamplingFrequency('')
-    setIsConfigured(false)
-
+    setSuccessMessage('')
+    setLatestCreatedBaseline(null)
+    setLatestAnalyzeOutcome(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
   }
 
-  // FILE SIZE
+  const handleSelectedFiles = async (fileList) => {
+    const incoming = Array.from(fileList || [])
+    if (incoming.length === 0) return
 
-  const formatSize = (bytes) => {
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
+    setError('')
+    setSuccessMessage('')
+    setLatestCreatedBaseline(null)
+    setLatestAnalyzeOutcome(null)
+
+    const filesToProcess = mode === 'analyze' ? [incoming[0]] : incoming
+
+    try {
+      const results = await Promise.all(filesToProcess.map(parseCsvFile))
+
+      setParsedFiles((prev) => {
+        const nextList =
+          mode === 'analyze'
+            ? results
+            : [
+                ...prev,
+                ...results.filter(
+                  (item) =>
+                    !prev.some(
+                      (existing) =>
+                        existing.file.name === item.file.name &&
+                        existing.file.size === item.file.size
+                    )
+                )
+              ]
+
+        const firstDataset = nextList[0]
+        if (firstDataset) {
+          const preferredCol =
+            mode === 'analyze' &&
+            baselineState.baseline?.signal_column &&
+            firstDataset.numericFields.includes(baselineState.baseline.signal_column)
+              ? baselineState.baseline.signal_column
+              : firstDataset.numericFields[0]
+
+          setSignalColumn((current) =>
+            current && firstDataset.numericFields.includes(current)
+              ? current
+              : preferredCol
+          )
+        }
+        return nextList
+      })
+
+      setPreviewIndex(0)
+    } catch (parseErr) {
+      setError(parseErr.message || 'Unable to parse selected CSV file.')
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
   }
 
-  // CONFIGURATION
+  const removeFileAt = (indexToRemove) => {
+    setParsedFiles((prev) => {
+      const next = prev.filter((_, idx) => idx !== indexToRemove)
+      if (next.length === 0) {
+        setSignalColumn('')
+      }
+      setPreviewIndex((currentIdx) =>
+        Math.max(0, Math.min(currentIdx, next.length - 1))
+      )
+      return next
+    })
+    setError('')
+    setSuccessMessage('')
+  }
 
-  const handleContinue = () => {
-    const frequency = Number(samplingFrequency)
+  const activeDataset = parsedFiles[previewIndex] || parsedFiles[0] || null
 
-    if (
-      !dataset ||
-      !signalColumn ||
-      !Number.isFinite(frequency) ||
-      frequency <= 0
-    ) {
-      setError('Please provide a valid signal configuration.')
+  const availableNumericColumns = useMemo(() => {
+    if (parsedFiles.length === 0) return []
+    const first = parsedFiles[0].numericFields
+    if (parsedFiles.length === 1) return first
+    // Prefer columns present in all uploaded CSVs; fall back to union so user sees everything
+    const common = first.filter((col) =>
+      parsedFiles.every((ds) => ds.numericFields.includes(col))
+    )
+    return common.length > 0 ? common : first
+  }, [parsedFiles])
+
+  const frequency = Number(resolvedSamplingFrequency)
+  const isFrequencyValid = Number.isFinite(frequency) && frequency > 0
+
+  const validationWarnings = useMemo(() => {
+    const warnings = []
+    if (parsedFiles.length === 0 || !signalColumn) return warnings
+
+    parsedFiles.forEach((ds) => {
+      if (!ds.fields.includes(signalColumn)) {
+        warnings.push(
+          `"${ds.file.name}" does not contain column "${signalColumn}".`
+        )
+      } else {
+        const count = countValidSamples(ds, signalColumn)
+        if (count < MIN_SIGNAL_SAMPLES) {
+          warnings.push(
+            `"${ds.file.name}" has only ${count} valid numeric samples in "${signalColumn}" (minimum ${MIN_SIGNAL_SAMPLES} required).`
+          )
+        }
+      }
+    })
+
+    if (mode === 'analyze' && baselineState.exists && baselineState.baseline) {
+      if (signalColumn !== baselineState.baseline.signal_column) {
+        warnings.push(
+          `Signal column "${signalColumn}" differs from baseline column "${baselineState.baseline.signal_column}".`
+        )
+      }
+      if (
+        isFrequencyValid &&
+        Math.abs(frequency - baselineState.baseline.sampling_frequency) > 1e-6
+      ) {
+        warnings.push(
+          `Sampling frequency (${frequency} Hz) differs from baseline (${baselineState.baseline.sampling_frequency} Hz).`
+        )
+      }
+    }
+
+    return warnings
+  }, [
+    parsedFiles,
+    signalColumn,
+    mode,
+    baselineState.exists,
+    baselineState.baseline,
+    isFrequencyValid,
+    frequency
+  ])
+
+  const waveformPoints = useMemo(
+    () =>
+      isFrequencyValid
+        ? extractWaveformPoints(activeDataset, signalColumn, frequency)
+        : [],
+    [activeDataset, signalColumn, frequency, isFrequencyValid]
+  )
+
+  const canSubmit =
+    parsedFiles.length > 0 &&
+    Boolean(signalColumn) &&
+    isFrequencyValid &&
+    !submitting &&
+    (mode === 'baseline' || baselineState.exists)
+
+  const handleSubmit = async () => {
+    setError('')
+    setSuccessMessage('')
+    setLatestCreatedBaseline(null)
+    setLatestAnalyzeOutcome(null)
+
+    if (parsedFiles.length === 0) {
+      setError('Please upload at least one CSV file first.')
       return
     }
 
-    setError('')
-    setIsConfigured(true)
-  }
+    if (!signalColumn) {
+      setError('Please select a numeric vibration signal column.')
+      return
+    }
 
-  // PREPARE WAVEFORM DATA
+    if (!isFrequencyValid) {
+      setError('Sampling frequency must be a positive number in Hz.')
+      return
+    }
 
-  const frequency = Number(samplingFrequency)
+    setSubmitting(true)
+    try {
+      if (mode === 'baseline') {
+        const response = await createBaseline({
+          files: parsedFiles.map((item) => item.file),
+          signalColumn,
+          samplingFrequency: frequency
+        })
 
-  const signalPoints = dataset && Number.isFinite(frequency) && frequency > 0
-    ? dataset.rows
-        .map((row, index) => ({
-          time: index / frequency,
-          amplitude: row[signalColumn]
-        }))
-        .filter((point) =>
-          typeof point.amplitude === 'number' &&
-          Number.isFinite(point.amplitude)
+        recordBaselineCreated(response.baseline)
+        setLatestCreatedBaseline(response.baseline)
+        setSuccessMessage(
+          response.message || 'Healthy baseline created successfully.'
         )
-        .slice(0, 5000)
-    : []
+      } else {
+        const target = parsedFiles[0]
+        const response = await analyzeRecording({
+          file: target.file,
+          signalColumn,
+          samplingFrequency: frequency
+        })
+
+        const fullWaveform = extractWaveformPoints(
+          target,
+          signalColumn,
+          frequency,
+          5000
+        )
+        recordAnalysisResult(response, fullWaveform)
+        setLatestAnalyzeOutcome(response)
+        setSuccessMessage(response.message || 'Analysis completed.')
+      }
+    } catch (apiError) {
+      setError(
+        apiError.code
+          ? `${apiError.code}: ${apiError.message}`
+          : apiError.message || 'Request failed.'
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div className="upload-page">
-
       <PageHeader
-        title="Dataset Upload"
-        description="Upload vibration datasets to begin motor condition analysis."
+        title="Dataset Upload & Screening"
+        description="Step 1: Establish a healthy reference baseline from known healthy recordings. Step 2: Analyze a new recording against the baseline."
       />
 
-      {/* UPLOAD */}
+      <div className="mode-tabs" role="tablist" aria-label="Upload workflow mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'baseline'}
+          className={`mode-tab ${mode === 'baseline' ? 'active' : ''}`}
+          onClick={() => setMode('baseline')}
+        >
+          <Database size={16} />
+          <span>1. Create Healthy Baseline</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'analyze'}
+          className={`mode-tab ${mode === 'analyze' ? 'active' : ''}`}
+          onClick={() => setMode('analyze')}
+        >
+          <Activity size={16} />
+          <span>2. Analyze New Recording</span>
+        </button>
+      </div>
+
+      {mode === 'analyze' && (
+        <div className="upload-baseline-banner">
+          <BaselineStatusCard
+            baselineState={baselineState}
+            onRefresh={refreshBaseline}
+            showActionLinks={false}
+          />
+          {!baselineState.loading && !baselineState.exists && !baselineState.error && (
+            <div className="inline-alert warning">
+              <AlertCircle size={16} />
+              <span>
+                No healthy baseline exists yet. Create a baseline before running
+                an analysis.
+              </span>
+              <Button variant="secondary" onClick={() => setMode('baseline')}>
+                Switch to Baseline Creation
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       <Card
-        title="Upload Vibration Dataset"
-        subtitle="Select a CSV file containing vibration measurements."
+        title={
+          mode === 'baseline'
+            ? 'Upload Healthy Vibration CSV Recordings'
+            : 'Upload Test Vibration CSV Recording'
+        }
+        subtitle={
+          mode === 'baseline'
+            ? 'Upload one or more healthy CSV files. Multiple recordings are recommended for reliable MAD statistics.'
+            : 'Select a single CSV recording to analyze and compare against the active healthy baseline.'
+        }
         className="upload-card"
       >
-
         <div
           className={`upload-dropzone ${isDragging ? 'dragging' : ''}`}
           onDragOver={(event) => {
@@ -192,118 +371,139 @@ function Upload() {
             setIsDragging(true)
           }}
           onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
+          onDrop={(event) => {
+            event.preventDefault()
+            setIsDragging(false)
+            handleSelectedFiles(event.dataTransfer.files)
+          }}
           onClick={() => fileInputRef.current?.click()}
         >
-
           <input
             ref={fileInputRef}
             type="file"
             accept=".csv,text/csv"
+            multiple={mode === 'baseline'}
             hidden
-            onChange={(event) => handleFile(event.target.files[0])}
+            onChange={(event) => handleSelectedFiles(event.target.files)}
           />
 
           <div className="upload-icon">
             <UploadCloud size={34} />
           </div>
 
-          <h3>Drag and drop your dataset here</h3>
-          <p>or click to browse files</p>
+          <h3>
+            {mode === 'baseline'
+              ? 'Drag and drop healthy CSV files here'
+              : 'Drag and drop your test CSV file here'}
+          </h3>
+          <p>
+            {mode === 'baseline'
+              ? 'or click to select one or multiple CSV recordings'
+              : 'or click to browse for a CSV recording'}
+          </p>
 
           <span className="upload-format">
-            CSV files only · Maximum size: 20 MB
+            CSV files only · Maximum 20 MB per file · Minimum {MIN_SIGNAL_SAMPLES} valid samples
           </span>
-
         </div>
 
         {error && (
-          <div className="upload-error">
-            {error}
+          <div className="inline-alert error">
+            <AlertCircle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
-        {file && dataset && (
-          <div className="selected-file">
-
-            <FileSpreadsheet size={26} />
-
-            <div className="selected-file-info">
-              <strong>{file.name}</strong>
-              <span>
-                {formatSize(file.size)} · {dataset.totalRows} rows
-              </span>
+        {validationWarnings.length > 0 && (
+          <div className="inline-alert warning">
+            <AlertCircle size={16} />
+            <div>
+              {validationWarnings.map((warn) => (
+                <div key={warn}>{warn}</div>
+              ))}
             </div>
+          </div>
+        )}
 
-            <CheckCircle2 size={20} className="file-success" />
+        {parsedFiles.length > 0 && (
+          <div className="selected-files-list">
+            {parsedFiles.map((item, idx) => (
+              <div
+                key={`${item.file.name}-${item.file.size}`}
+                className={`selected-file ${idx === previewIndex ? 'selected-preview' : ''}`}
+                onClick={() => setPreviewIndex(idx)}
+              >
+                <FileSpreadsheet size={24} />
 
-            <button
-              type="button"
-              className="remove-file"
-              onClick={(event) => {
-                event.stopPropagation()
-                removeFile()
-              }}
-              aria-label="Remove selected file"
-            >
-              <X size={18} />
-            </button>
+                <div className="selected-file-info">
+                  <strong>{item.file.name}</strong>
+                  <span>
+                    {formatFileSize(item.file.size)} · {item.totalRows} rows ·{' '}
+                    {item.numericFields.length} numeric column(s)
+                  </span>
+                </div>
 
+                {parsedFiles.length > 1 && (
+                  <span className="preview-chip">
+                    {idx === previewIndex ? 'Previewing' : 'Click to preview'}
+                  </span>
+                )}
+
+                <CheckCircle2 size={18} className="file-success" />
+
+                <button
+                  type="button"
+                  className="remove-file"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    removeFileAt(idx)
+                  }}
+                  aria-label={`Remove ${item.file.name}`}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ))}
           </div>
         )}
 
         <div className="upload-actions">
-
           <Button
             variant="secondary"
-            onClick={removeFile}
-            disabled={!file}
+            onClick={resetFiles}
+            disabled={parsedFiles.length === 0 || submitting}
           >
             Clear
           </Button>
 
           <Button
-            onClick={handleContinue}
-            disabled={
-              !dataset ||
-              !signalColumn ||
-              !samplingFrequency ||
-              !Number.isFinite(frequency) ||
-              frequency <= 0
-            }
+            onClick={handleSubmit}
+            loading={submitting}
+            disabled={!canSubmit}
           >
-            Continue
+            {mode === 'baseline'
+              ? `Create Healthy Baseline (${parsedFiles.length})`
+              : 'Analyze Recording'}
           </Button>
-
         </div>
-
       </Card>
 
-      {/* SIGNAL CONFIGURATION */}
-
-      {dataset && (
+      {parsedFiles.length > 0 && (
         <Card
           title="Signal Configuration"
-          subtitle="Specify which vibration measurements should be analysed."
+          subtitle="Select the vibration column and specify the sampling frequency in Hz."
           className="configuration-card"
         >
-
           <div className="configuration-grid">
-
             <div className="configuration-field">
-              <label htmlFor="signal-column">
-                Vibration Signal Column
-              </label>
+              <label htmlFor="signal-column">Vibration Signal Column</label>
 
               <select
                 id="signal-column"
                 value={signalColumn}
-                onChange={(event) => {
-                  setSignalColumn(event.target.value)
-                  setIsConfigured(false)
-                }}
+                onChange={(event) => setSignalColumn(event.target.value)}
               >
-                {dataset.numericFields.map((field) => (
+                {availableNumericColumns.map((field) => (
                   <option key={field} value={field}>
                     {field}
                   </option>
@@ -311,14 +511,12 @@ function Upload() {
               </select>
 
               <span>
-                Select the column containing vibration measurements.
+                Must match across baseline and test recordings.
               </span>
             </div>
 
             <div className="configuration-field">
-              <label htmlFor="sampling-frequency">
-                Sampling Frequency (Hz)
-              </label>
+              <label htmlFor="sampling-frequency">Sampling Frequency (Hz)</label>
 
               <input
                 id="sampling-frequency"
@@ -326,167 +524,254 @@ function Upload() {
                 min="0"
                 step="any"
                 placeholder="e.g. 12000"
-                value={samplingFrequency}
-                onChange={(event) => {
-                  setSamplingFrequency(event.target.value)
-                  setIsConfigured(false)
-                }}
+                value={resolvedSamplingFrequency}
+                onChange={(event) => setSamplingFrequency(event.target.value)}
               />
 
               <span>
-                Enter the number of samples recorded per second.
+                Positive acquisition rate in samples per second (Hz).
               </span>
             </div>
-
           </div>
-
-          {isConfigured && (
-            <p className="configuration-success">
-              <CheckCircle2 size={17} />
-              Dataset configuration is valid.
-            </p>
-          )}
-
         </Card>
       )}
 
-      {/* SIGNAL WAVEFORM */}
-
-      {isConfigured && signalPoints.length > 0 && (
+      {successMessage && latestCreatedBaseline && (
         <Card
-          title="Vibration Signal"
-          subtitle={`Waveform for ${signalColumn} · ${frequency} Hz`}
-          className="waveform-card"
+          title="Baseline Created"
+          subtitle={successMessage}
+          className="result-highlight-card"
         >
-
-          <div className="waveform-heading">
-            <Activity size={20} />
-            <span>
-              Showing {signalPoints.length} data points
-            </span>
-          </div>
-
-          <div className="waveform-chart">
-            <Plot
-              data={[
-                {
-                  x: signalPoints.map((point) => point.time),
-                  y: signalPoints.map((point) => point.amplitude),
-                  type: 'scatter',
-                  mode: 'lines',
-                  line: {
-                    color: '#9CB080',
-                    width: 1.5
-                  },
-                  name: signalColumn
-                }
-              ]}
-              layout={{
-                autosize: true,
-                height: 380,
-                margin: {
-                  l: 65,
-                  r: 25,
-                  t: 20,
-                  b: 55
-                },
-                paper_bgcolor: 'transparent',
-                plot_bgcolor: 'transparent',
-                font: {
-                  color: '#C5CEC7'
-                },
-                xaxis: {
-                  title: 'Time (seconds)',
-                  gridcolor: '#2B5748',
-                  zerolinecolor: '#2B5748'
-                },
-                yaxis: {
-                  title: 'Amplitude',
-                  gridcolor: '#2B5748',
-                  zerolinecolor: '#2B5748'
-                },
-                showlegend: false
-              }}
-              config={{
-                responsive: true,
-                displaylogo: false
-              }}
-              useResizeHandler
-              style={{
-                width: '100%',
-                height: '380px'
-              }}
+          <div className="baseline-status-header">
+            <div className="baseline-status-title">
+              <CheckCircle2 size={18} />
+              <span>{latestCreatedBaseline.baseline_id}</span>
+            </div>
+            <StatusBadge
+              status={
+                latestCreatedBaseline.reference_quality === 'insufficient'
+                  ? 'insufficient'
+                  : 'healthy'
+              }
+              label={
+                latestCreatedBaseline.reference_quality === 'insufficient'
+                  ? 'Insufficient Reference'
+                  : 'Baseline Ready'
+              }
             />
           </div>
 
+          {latestCreatedBaseline.reference_quality === 'insufficient' && (
+            <div className="inline-alert warning">
+              <AlertCircle size={16} />
+              <span>
+                Single short recording (&lt; 128 samples) cannot estimate healthy
+                variability; analyses against this baseline will be INCONCLUSIVE.
+              </span>
+            </div>
+          )}
+
+          <div className="baseline-meta-grid">
+            <div className="baseline-meta-item">
+              <span>Recordings Used</span>
+              <strong>{latestCreatedBaseline.recordings_used}</strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>Segments Evaluated</span>
+              <strong>{latestCreatedBaseline.segments_used ?? latestCreatedBaseline.recordings_used}</strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>Signal Column</span>
+              <strong>{latestCreatedBaseline.signal_column}</strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>Sampling Frequency</span>
+              <strong>{latestCreatedBaseline.sampling_frequency} Hz</strong>
+            </div>
+          </div>
+
+          {latestCreatedBaseline.features && (
+            <div className="preview-table-wrapper">
+              <table className="preview-table">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>Baseline Median</th>
+                    <th>MAD</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(latestCreatedBaseline.features).map(
+                    ([featureKey, stats]) => (
+                      <tr key={featureKey}>
+                        <td>{formatFeatureName(featureKey)}</td>
+                        <td>{formatNumber(stats.median, 4)}</td>
+                        <td>{formatNumber(stats.mad, 4)}</td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="baseline-status-actions">
+            <Button
+              variant="primary"
+              onClick={() => {
+                resetFiles()
+                setMode('analyze')
+              }}
+            >
+              Proceed to New Recording Analysis
+              <ArrowRight size={15} />
+            </Button>
+          </div>
         </Card>
       )}
 
-      {/* DATASET PREVIEW */}
+      {successMessage && latestAnalyzeOutcome && (
+        <Card
+          title="Analysis Complete"
+          subtitle={successMessage}
+          className="result-highlight-card"
+        >
+          <div className="baseline-status-header">
+            <div className="baseline-status-title">
+              <span>{latestAnalyzeOutcome.file_info?.filename}</span>
+            </div>
+            <StatusBadge status={latestAnalyzeOutcome.anomaly?.status} />
+          </div>
 
-      {dataset && (
+          <div className="baseline-meta-grid">
+            <div className="baseline-meta-item">
+              <span>Deviation Score</span>
+              <strong>
+                {formatNumber(latestAnalyzeOutcome.anomaly?.score, 3)}
+              </strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>Threshold</span>
+              <strong>{latestAnalyzeOutcome.anomaly?.threshold ?? 3.5}</strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>RMS</span>
+              <strong>
+                {formatNumber(latestAnalyzeOutcome.signal_metrics?.rms, 4)}
+              </strong>
+            </div>
+            <div className="baseline-meta-item">
+              <span>Total Samples</span>
+              <strong>{latestAnalyzeOutcome.file_info?.total_samples}</strong>
+            </div>
+          </div>
+
+          {latestAnalyzeOutcome.anomaly?.note && (
+            <p className="demo-note">{latestAnalyzeOutcome.anomaly.note}</p>
+          )}
+
+          <div className="baseline-status-actions">
+            <Link to="/signal-analysis">
+              <Button variant="secondary">View Signal &amp; Spectrum</Button>
+            </Link>
+            <Link to="/anomalies">
+              <Button variant="primary">View Anomaly Screening</Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {activeDataset && waveformPoints.length > 0 && (
+        <Card
+          title="Local Waveform Preview"
+          subtitle={`${activeDataset.file.name} · ${signalColumn} · ${frequency} Hz`}
+          className="waveform-card"
+        >
+          <div className="waveform-heading">
+            <Activity size={20} />
+            <span>
+              Showing {waveformPoints.length} client-parsed points (pre-upload preview)
+            </span>
+          </div>
+
+          <VibrationChart
+            data={[
+              {
+                x: waveformPoints.map((p) => p.time),
+                y: waveformPoints.map((p) => p.amplitude),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: '#9CB080', width: 1.5 },
+                name: signalColumn
+              }
+            ]}
+            layout={{
+              showlegend: false,
+              xaxis: { title: 'Time (seconds)' },
+              yaxis: { title: 'Amplitude' }
+            }}
+            height={340}
+          />
+        </Card>
+      )}
+
+      {activeDataset && (
         <Card
           title="Dataset Preview"
-          subtitle={`Showing the first ${Math.min(5, dataset.totalRows)} of ${dataset.totalRows} records.`}
+          subtitle={`${activeDataset.file.name} — first ${Math.min(5, activeDataset.totalRows)} of ${activeDataset.totalRows} rows`}
           className="preview-card"
         >
-
           <div className="dataset-summary">
-
             <div>
               <span>Rows</span>
-              <strong>{dataset.totalRows}</strong>
+              <strong>{activeDataset.totalRows}</strong>
             </div>
-
             <div>
               <span>Columns</span>
-              <strong>{dataset.fields.length}</strong>
+              <strong>{activeDataset.fields.length}</strong>
             </div>
-
+            <div>
+              <span>Valid Samples ({signalColumn || '—'})</span>
+              <strong>
+                {signalColumn
+                  ? countValidSamples(activeDataset, signalColumn)
+                  : '—'}
+              </strong>
+            </div>
           </div>
 
           <div className="preview-table-wrapper">
-
             <table className="preview-table">
               <thead>
                 <tr>
-                  {dataset.fields.map((field) => (
+                  {activeDataset.fields.map((field) => (
                     <th key={field}>{field}</th>
                   ))}
                 </tr>
               </thead>
-
               <tbody>
-                {dataset.rows.slice(0, 5).map((row, index) => (
+                {activeDataset.rows.slice(0, 5).map((row, index) => (
                   <tr key={index}>
-                    {dataset.fields.map((field) => (
-                      <td key={field}>
-                        {row[field] ?? '—'}
-                      </td>
+                    {activeDataset.fields.map((field) => (
+                      <td key={field}>{row[field] ?? '—'}</td>
                     ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-
           </div>
-
         </Card>
       )}
 
-      {/* GUIDELINES */}
-
       <div className="upload-guidelines">
         <h3>Dataset Guidelines</h3>
-
         <ul>
-          <li>Upload vibration measurement data in CSV format.</li>
-          <li>Ensure the dataset contains valid numerical measurements.</li>
-          <li>Include a sampling frequency or other acquisition details when available.</li>
-          <li>Maximum supported file size is 20 MB.</li>
+          <li>Upload vibration recordings in CSV format (max 20 MB per file).</li>
+          <li>Each file must contain a numeric signal column with at least {MIN_SIGNAL_SAMPLES} finite samples.</li>
+          <li>Baseline and test recordings must use compatible signal column names, sampling frequencies (Hz), and measurement units.</li>
+          <li>Multiple healthy CSV files are recommended for baseline creation; single recordings of at least 128 samples are split into non-overlapping windows.</li>
         </ul>
       </div>
-
     </div>
   )
 }
