@@ -79,6 +79,8 @@ Multiple healthy CSV recordings are supported.
   "baseline": {
     "baseline_id": "baseline_001",
     "recordings_used": 5,
+    "segments_used": 5,
+    "reference_quality": "multi_recording",
     "signal_column": "vibration",
     "sampling_frequency": 12000,
     "features": {
@@ -90,9 +92,21 @@ Multiple healthy CSV recordings are supported.
         "median": 0.41,
         "mad": 0.02
       },
+      "peak_amplitude": {
+        "median": 1.15,
+        "mad": 0.08
+      },
       "crest_factor": {
         "median": 2.8,
         "mad": 0.2
+      },
+      "dominant_peak_amplitude": {
+        "median": 0.35,
+        "mad": 0.03
+      },
+      "spectral_centroid": {
+        "median": 420.0,
+        "mad": 25.0
       }
     },
     "created_at": "2026-12-12T10:30:00Z"
@@ -176,6 +190,12 @@ A healthy baseline must exist before this endpoint is called.
     "frequencies": [0, 10, 20, 30, 40],
     "amplitudes": [0.01, 0.04, 0.12, 0.08, 0.02]
   },
+  "dominant_frequencies": [
+    {
+      "frequency": 20.0,
+      "amplitude": 0.12
+    }
+  ],
   "anomaly": {
     "status": "anomalous",
     "score": 4.2,
@@ -188,7 +208,8 @@ A healthy baseline must exist before this endpoint is called.
         "baseline_median": 0.42,
         "robust_z_score": 4.2
       }
-    ]
+    ],
+    "note": "Deviation score exceeds the experimental threshold; this is a statistical deviation score, not a failure probability."
   }
 }
 ```
@@ -210,7 +231,9 @@ For each extracted feature, calculate:
 
 Compare the new recording's extracted features against the stored healthy baseline.
 
-Use robust z-scores to measure deviations.
+Use robust z-scores (`0.6745 * |observed - median| / MAD`) to measure deviations. If a feature's MAD is effectively zero (for example across very consistent synthetic waves), a conservative relative scale floor (`5%` of the baseline median) is applied so tiny floating-point jitter does not trigger false anomalies.
+
+If a single healthy recording of at least 128 samples is uploaded, it is split into 4 to 8 non-overlapping windows to estimate intra-recording variability (`reference_quality: "single_recording_windowed"`). Shorter single recordings or zero-variance single-recording baselines are marked insufficient and yield `status: "inconclusive"`.
 
 Initial experimental threshold:
 

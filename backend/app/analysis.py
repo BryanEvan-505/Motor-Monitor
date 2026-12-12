@@ -74,7 +74,20 @@ def analyze_signal(signal, sampling_frequency):
     else:
         dominant_frequencies = []
 
-    # 5. Reduce spectrum size for frontend plotting
+    # 5. Calculate frequency-domain summary features (before downsampling)
+    power_spectrum = amplitudes ** 2
+    total_power = float(np.sum(power_spectrum))
+
+    spectral_centroid = (
+        float(np.sum(frequencies * power_spectrum) / total_power)
+        if total_power > 0
+        else 0.0
+    )
+    dominant_peak_amplitude = (
+        float(np.max(amplitudes)) if len(amplitudes) > 0 else 0.0
+    )
+
+    # 6. Reduce spectrum size for frontend plotting
     max_points = 2000
 
     if len(frequencies) > max_points:
@@ -91,7 +104,7 @@ def analyze_signal(signal, sampling_frequency):
         plot_frequencies = frequencies
         plot_amplitudes = amplitudes
 
-    # 6. Return results
+    # 7. Return results
     return {
         "signal_metrics": {
             "mean": mean_value,
@@ -100,6 +113,10 @@ def analyze_signal(signal, sampling_frequency):
             "peak_amplitude": peak_amplitude,
             "peak_to_peak": peak_to_peak,
             "crest_factor": crest_factor
+        },
+        "frequency_features": {
+            "dominant_peak_amplitude": dominant_peak_amplitude,
+            "spectral_centroid": spectral_centroid
         },
         "frequency_spectrum": {
             "frequencies": plot_frequencies.tolist(),

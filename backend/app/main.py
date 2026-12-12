@@ -1,16 +1,20 @@
-
+import logging
 from io import BytesIO
 
 import numpy as np
 import pandas as pd
 
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.analysis import analyze_signal
+from app.anomaly import compare_with_baseline
 from app.baseline import create_baseline, save_baseline, load_baseline
 
+
+logger = logging.getLogger("vybrix.api")
 
 # --------------------------------------------------
 # APPLICATION SETUP
@@ -24,19 +28,22 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
+READ_CHUNK_SIZE = 1024 * 1024
 MIN_SAMPLES = 16
-ANOMALY_THRESHOLD = 3.5
 
 
 # --------------------------------------------------
-# ERROR RESPONSE HELPER
+# ERROR RESPONSE HELPERS & EXCEPTION HANDLERS
 # --------------------------------------------------
 
 def error_response(code, message, status_code):
@@ -52,26 +59,74 @@ def error_response(code, message, status_code):
     )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+    if errors:
+        first = errors[0]
+        field = ".".join(str(loc) for loc in first.get("loc", []) if loc != "body")
+        detail = first.get("msg", "Invalid request input.")
+        message = f"Invalid input for '{field}': {detail}" if field else detail
+    else:
+        message = "Missing or invalid request fields."
+
+    return error_response("INVALID_INPUT", message, 400)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    code_map = {
+        400: "INVALID_INPUT",
+        404: "BASELINE_NOT_FOUND",
+        413: "FILE_TOO_LARGE",
+        422: "INVALID_SIGNAL_DATA",
+    }
+    code = code_map.get(exc.status_code, "INTERNAL_ERROR")
+    return error_response(code, str(exc.detail), exc.status_code)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return error_response(
+        "INTERNAL_ERROR",
+        "An unexpected internal error occurred.",
+        500
+    )
+
+
 # --------------------------------------------------
 # CSV VALIDATION HELPER
 # --------------------------------------------------
 
-async def read_signal_csv(file, signal_column):
+async def read_signal_csv(file: UploadFile, signal_column: str):
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise ValueError("Only CSV files are accepted.")
 
-    contents = await file.read()
+    chunks = []
+    total_bytes = 0
 
-    if len(contents) > MAX_FILE_SIZE:
-        raise OverflowError("File exceeds the 20 MB upload limit.")
+    while True:
+        chunk = await file.read(READ_CHUNK_SIZE)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_FILE_SIZE:
+            raise OverflowError("File exceeds the 20 MB upload limit.")
+        chunks.append(chunk)
 
-    if not contents:
+    contents = b"".join(chunks)
+
+    if not contents or not contents.strip():
         raise ValueError("Uploaded file is empty.")
 
     try:
         dataframe = pd.read_csv(BytesIO(contents))
     except Exception:
         raise ValueError("Unable to read the uploaded CSV file.")
+
+    if dataframe.empty:
+        raise ValueError("Uploaded CSV file contains no data rows.")
 
     if signal_column not in dataframe.columns:
         raise ValueError(
@@ -91,60 +146,6 @@ async def read_signal_csv(file, signal_column):
         )
 
     return signal
-
-
-# --------------------------------------------------
-# ANOMALY SCORING HELPER
-# --------------------------------------------------
-
-def compare_with_baseline(metrics, baseline):
-    feature_results = []
-
-    for feature, statistics in baseline["features"].items():
-
-        observed = float(metrics[feature])
-        median = float(statistics["median"])
-        mad = float(statistics["mad"])
-
-        # MAD can be zero for small or very consistent
-        # healthy datasets. Use a small fallback scale.
-        scale = max(abs(median) * 1e-6, 1e-9)
-
-        if mad > 1e-12:
-            robust_z = 0.6745 * abs(observed - median) / mad
-        else:
-            robust_z = abs(observed - median) / scale
-
-        feature_results.append({
-            "feature": feature,
-            "observed_value": observed,
-            "baseline_median": median,
-            "robust_z_score": float(robust_z)
-        })
-
-    feature_results.sort(
-        key=lambda item: item["robust_z_score"],
-        reverse=True
-    )
-
-    score = (
-        feature_results[0]["robust_z_score"]
-        if feature_results else 0.0
-    )
-
-    status = (
-        "anomalous"
-        if score > ANOMALY_THRESHOLD
-        else "normal"
-    )
-
-    return {
-        "status": status,
-        "score": float(score),
-        "score_type": "maximum_robust_z_score",
-        "threshold": ANOMALY_THRESHOLD,
-        "top_contributing_features": feature_results[:3]
-    }
 
 
 # --------------------------------------------------
@@ -178,27 +179,33 @@ async def create_healthy_baseline(
     signal_column: str = Form(...),
     sampling_frequency: float = Form(...)
 ):
-
-    if sampling_frequency <= 0:
-        return error_response(
-            "INVALID_INPUT",
-            "Sampling frequency must be positive.",
-            400
-        )
-
-    if not files:
-        return error_response(
-            "INVALID_INPUT",
-            "At least one healthy CSV file is required.",
-            400
-        )
-
-    recordings = []
+    signal_column = signal_column.strip()
 
     try:
+        if not signal_column:
+            return error_response(
+                "INVALID_INPUT",
+                "Signal column name must not be empty.",
+                400
+            )
+
+        if not np.isfinite(sampling_frequency) or sampling_frequency <= 0:
+            return error_response(
+                "INVALID_INPUT",
+                "Sampling frequency must be a positive finite number.",
+                400
+            )
+
+        if not files:
+            return error_response(
+                "INVALID_INPUT",
+                "At least one healthy CSV file is required.",
+                400
+            )
+
+        recordings = []
         for file in files:
             signal = await read_signal_csv(file, signal_column)
-
             recordings.append({
                 "filename": file.filename,
                 "signal": signal
@@ -233,6 +240,7 @@ async def create_healthy_baseline(
         )
 
     except Exception:
+        logger.exception("Unexpected error while creating baseline")
         return error_response(
             "INTERNAL_ERROR",
             "An unexpected error occurred while creating the baseline.",
@@ -250,7 +258,6 @@ async def create_healthy_baseline(
 
 @app.get("/baseline")
 def get_baseline():
-
     baseline = load_baseline()
 
     if baseline is None:
@@ -283,41 +290,49 @@ async def analyze_recording(
     signal_column: str = Form(...),
     sampling_frequency: float = Form(...)
 ):
-
-    baseline = load_baseline()
-
-    if baseline is None:
-        return error_response(
-            "BASELINE_NOT_FOUND",
-            "Create a healthy baseline before analysing recordings.",
-            404
-        )
-
-    if sampling_frequency <= 0:
-        return error_response(
-            "INVALID_INPUT",
-            "Sampling frequency must be positive.",
-            400
-        )
-
-    if not np.isclose(
-        sampling_frequency,
-        baseline["sampling_frequency"]
-    ):
-        return error_response(
-            "INVALID_INPUT",
-            "Sampling frequency must match the healthy baseline.",
-            400
-        )
-
-    if signal_column != baseline["signal_column"]:
-        return error_response(
-            "INVALID_INPUT",
-            "Signal column must match the healthy baseline.",
-            400
-        )
+    signal_column = signal_column.strip()
 
     try:
+        baseline = load_baseline()
+
+        if baseline is None:
+            return error_response(
+                "BASELINE_NOT_FOUND",
+                "Create a healthy baseline before analysing recordings.",
+                404
+            )
+
+        if not signal_column:
+            return error_response(
+                "INVALID_INPUT",
+                "Signal column name must not be empty.",
+                400
+            )
+
+        if not np.isfinite(sampling_frequency) or sampling_frequency <= 0:
+            return error_response(
+                "INVALID_INPUT",
+                "Sampling frequency must be a positive finite number.",
+                400
+            )
+
+        if not np.isclose(
+            sampling_frequency,
+            baseline["sampling_frequency"]
+        ):
+            return error_response(
+                "INVALID_INPUT",
+                "Sampling frequency must match the healthy baseline.",
+                400
+            )
+
+        if signal_column != baseline["signal_column"]:
+            return error_response(
+                "INVALID_INPUT",
+                "Signal column must match the healthy baseline.",
+                400
+            )
+
         signal = await read_signal_csv(file, signal_column)
 
         analysis = analyze_signal(
@@ -326,7 +341,7 @@ async def analyze_recording(
         )
 
         anomaly = compare_with_baseline(
-            analysis["signal_metrics"],
+            analysis,
             baseline
         )
 
@@ -360,6 +375,7 @@ async def analyze_recording(
         )
 
     except Exception:
+        logger.exception("Unexpected error during recording analysis")
         return error_response(
             "INTERNAL_ERROR",
             "An unexpected error occurred during analysis.",
