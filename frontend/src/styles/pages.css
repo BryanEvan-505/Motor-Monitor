@@ -305,6 +305,22 @@
   width: 100%;
 }
 
+.chart-loading,
+.route-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+  border: 1px dashed var(--border-color);
+  border-radius: 8px;
+  background: rgba(21, 83, 63, 0.08);
+}
+
+.route-loading {
+  min-height: 220px;
+}
+
 .verdict-card.verdict-normal {
   border-color: var(--color-moss);
 }

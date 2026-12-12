@@ -1,13 +1,15 @@
+import { lazy } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { VybrixProvider } from './context/VybrixContext'
 import AppLayout from './components/layout/AppLayout'
 import Overview from './pages/Overview'
-import Upload from './pages/Upload'
-import SignalAnalysis from './pages/SignalAnalysis'
-import Ramanujan from './pages/Ramanujan'
-import Anomalies from './pages/Anomalies'
-import Reports from './pages/Reports'
-import Settings from './pages/Settings'
+
+const Upload = lazy(() => import('./pages/Upload'))
+const SignalAnalysis = lazy(() => import('./pages/SignalAnalysis'))
+const Ramanujan = lazy(() => import('./pages/Ramanujan'))
+const Anomalies = lazy(() => import('./pages/Anomalies'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 function App() {
   return (

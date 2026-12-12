@@ -1,4 +1,6 @@
-import Plot from 'react-plotly.js'
+import { Suspense, lazy } from 'react'
+
+const Plot = lazy(() => import('./PlotlyChartInner'))
 
 function VibrationChart({
   data,
@@ -51,20 +53,28 @@ function VibrationChart({
 
   return (
     <div className="chart-container" style={{ minHeight: `${height}px` }}>
-      <Plot
-        data={data}
-        layout={mergedLayout}
-        config={{
-          responsive: true,
-          displaylogo: false,
-          modeBarButtonsToRemove: ['lasso2d', 'select2d']
-        }}
-        useResizeHandler
-        style={{
-          width: '100%',
-          height: `${height}px`
-        }}
-      />
+      <Suspense
+        fallback={
+          <div className="chart-loading" style={{ height: `${height}px` }}>
+            Loading chart visualization...
+          </div>
+        }
+      >
+        <Plot
+          data={data}
+          layout={mergedLayout}
+          config={{
+            responsive: true,
+            displaylogo: false,
+            modeBarButtonsToRemove: ['lasso2d', 'select2d']
+          }}
+          useResizeHandler
+          style={{
+            width: '100%',
+            height: `${height}px`
+          }}
+        />
+      </Suspense>
     </div>
   )
 }

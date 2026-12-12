@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Activity, WifiOff, Loader2 } from 'lucide-react'
 import Sidebar from './Sidebar'
@@ -53,7 +54,9 @@ function AppLayout() {
         </header>
 
         <main className="page-content">
-          <Outlet />
+          <Suspense fallback={<div className="route-loading">Loading workspace view...</div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

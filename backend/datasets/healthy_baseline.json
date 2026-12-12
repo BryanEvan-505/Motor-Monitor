@@ -1,0 +1,21 @@
+{
+    "baseline_id": "baseline_c737c496",
+    "recordings_used": 2,
+    "signal_column": "vibration",
+    "sampling_frequency": 12000.0,
+    "features": {
+        "rms": {
+            "median": 0.6717514421272203,
+            "mad": 0.035355339059327306
+        },
+        "standard_deviation": {
+            "median": 0.6717514421272203,
+            "mad": 0.035355339059327306
+        },
+        "crest_factor": {
+            "median": 1.414213562373095,
+            "mad": 1.1102230246251565e-16
+        }
+    },
+    "created_at": "2026-12-12T08:54:21.010849+00:00"
+}
