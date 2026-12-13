@@ -11,7 +11,12 @@ from fastapi.responses import JSONResponse
 
 from app.analysis import analyze_signal
 from app.anomaly import compare_with_baseline
-from app.baseline import create_baseline, save_baseline, load_baseline
+from app.baseline import (
+    create_baseline,
+    get_baseline_capabilities,
+    load_baseline,
+    save_baseline,
+)
 
 
 logger = logging.getLogger("vybrix.api")
@@ -265,14 +270,20 @@ def get_baseline():
             "baseline": None
         }
 
+    capabilities = get_baseline_capabilities(baseline)
+
     return {
         "success": True,
         "baseline_exists": True,
         "baseline": {
             "baseline_id": baseline["baseline_id"],
+            "schema_version": capabilities["schema_version"],
             "recordings_used": baseline["recordings_used"],
+            "segments_used": baseline.get("segments_used", baseline["recordings_used"]),
+            "reference_quality": baseline.get("reference_quality", "legacy"),
             "signal_column": baseline["signal_column"],
             "sampling_frequency": baseline["sampling_frequency"],
+            "capabilities": capabilities,
             "created_at": baseline["created_at"]
         }
     }
@@ -353,8 +364,10 @@ async def analyze_recording(
                 "total_samples": analysis["total_samples"]
             },
             "signal_metrics": analysis["signal_metrics"],
+            "frequency_features": analysis["frequency_features"],
             "frequency_spectrum": analysis["frequency_spectrum"],
             "dominant_frequencies": analysis["dominant_frequencies"],
+            "ramanujan_analysis": analysis["ramanujan_analysis"],
             "anomaly": anomaly
         }
 
