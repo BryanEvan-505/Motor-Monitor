@@ -7,7 +7,9 @@ import StatusBadge from '../components/common/StatusBadge'
 import { useVybrix } from '../hooks/useVybrix'
 import {
   formatFeatureName,
+  formatGroupName,
   formatNumber,
+  formatPercent,
   formatTimestamp
 } from '../utils/formatters'
 
@@ -37,7 +39,7 @@ function Reports() {
     link.href = url
     link.download = `${baseFilename}_vybrix_report.json`
     link.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
@@ -164,6 +166,40 @@ function Reports() {
                   {latestAnalysis.result.file_info?.total_samples}
                 </strong>
               </div>
+              {latestAnalysis.result.anomaly?.time_domain_score != null && (
+                <div className="baseline-meta-item">
+                  <span>Time-Domain Score</span>
+                  <strong>
+                    {formatNumber(latestAnalysis.result.anomaly.time_domain_score, 3)}
+                  </strong>
+                </div>
+              )}
+              {latestAnalysis.result.anomaly?.frequency_domain_score != null && (
+                <div className="baseline-meta-item">
+                  <span>FFT Frequency Score</span>
+                  <strong>
+                    {formatNumber(latestAnalysis.result.anomaly.frequency_domain_score, 3)}
+                  </strong>
+                </div>
+              )}
+              <div className="baseline-meta-item">
+                <span>Ramanujan RPT Score</span>
+                <strong>
+                  {latestAnalysis.result.anomaly?.ramanujan_score != null
+                    ? formatNumber(latestAnalysis.result.anomaly.ramanujan_score, 3)
+                    : 'N/A (Unavailable)'}
+                </strong>
+              </div>
+              {latestAnalysis.result.anomaly?.contributing_groups?.length > 0 && (
+                <div className="baseline-meta-item">
+                  <span>Contributing Groups</span>
+                  <strong>
+                    {latestAnalysis.result.anomaly.contributing_groups
+                      .map((g) => formatGroupName(g))
+                      .join(', ')}
+                  </strong>
+                </div>
+              )}
             </div>
 
             {latestAnalysis.result.anomaly?.note && (
@@ -186,34 +222,112 @@ function Reports() {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(
-                    latestAnalysis.result.signal_metrics || {}
-                  ).map(([key, val]) => {
-                    const contrib =
-                      latestAnalysis.result.anomaly?.top_contributing_features?.find(
-                        (item) => item.feature === key
-                      )
-                    return (
-                      <tr key={key}>
-                        <td>{formatFeatureName(key)}</td>
-                        <td>{formatNumber(val, 5)}</td>
-                        <td>
-                          {contrib
-                            ? formatNumber(contrib.baseline_median, 5)
-                            : '—'}
-                        </td>
-                        <td>
-                          {contrib
-                            ? formatNumber(contrib.robust_z_score, 3)
-                            : '—'}
-                        </td>
-                      </tr>
+                  {(() => {
+                    const contributors =
+                      latestAnalysis.result.anomaly?.top_contributing_features || []
+                    const contributorMap = new Map(
+                      contributors.map((item) => [item.feature, item])
                     )
-                  })}
+                    const combinedEntries = [
+                      ...Object.entries(latestAnalysis.result.signal_metrics || {}),
+                      ...Object.entries(latestAnalysis.result.frequency_features || {})
+                    ]
+                    const seenKeys = new Set(combinedEntries.map(([key]) => key))
+                    contributors.forEach((item) => {
+                      if (!seenKeys.has(item.feature)) {
+                        seenKeys.add(item.feature)
+                        combinedEntries.push([item.feature, item.observed_value])
+                      }
+                    })
+
+                    return combinedEntries.map(([key, val]) => {
+                      const contrib = contributorMap.get(key)
+                      return (
+                        <tr key={key}>
+                          <td>{formatFeatureName(key)}</td>
+                          <td>{formatNumber(val, 5)}</td>
+                          <td>
+                            {contrib
+                              ? formatNumber(contrib.baseline_median, 5)
+                              : '—'}
+                          </td>
+                          <td>
+                            {contrib
+                              ? formatNumber(contrib.robust_z_score, 3)
+                              : '—'}
+                          </td>
+                        </tr>
+                      )
+                    })
+                  })()}
                 </tbody>
               </table>
             </div>
           </Card>
+
+          {latestAnalysis.result.ramanujan_analysis && (
+            <Card
+              title="4. Ramanujan Periodicity Summary"
+              subtitle="Finite-duration and composite-window RPT metrics from POST /analyze"
+            >
+              <div className="baseline-meta-grid">
+                <div className="baseline-meta-item">
+                  <span>Periodicity Status</span>
+                  <strong>
+                    {String(
+                      latestAnalysis.result.ramanujan_analysis.periodicity_status || 'unavailable'
+                    ).toUpperCase()}
+                  </strong>
+                </div>
+                <div className="baseline-meta-item">
+                  <span>Analysis Source</span>
+                  <strong>
+                    {latestAnalysis.result.ramanujan_analysis.analysis_source || '—'}
+                  </strong>
+                </div>
+                <div className="baseline-meta-item">
+                  <span>Dominant Period</span>
+                  <strong>
+                    {latestAnalysis.result.ramanujan_analysis.dominant_period_samples != null
+                      ? `${latestAnalysis.result.ramanujan_analysis.dominant_period_samples} samples (${formatNumber(latestAnalysis.result.ramanujan_analysis.dominant_period_frequency_hz, 2)} Hz)`
+                      : 'None / Inconclusive'}
+                  </strong>
+                </div>
+                <div className="baseline-meta-item">
+                  <span>Repeating Energy Ratio</span>
+                  <strong>
+                    {formatPercent(
+                      latestAnalysis.result.ramanujan_analysis.periodic_energy_ratio,
+                      2
+                    )}
+                  </strong>
+                </div>
+                <div className="baseline-meta-item">
+                  <span>Dim-Normalized Entropy</span>
+                  <strong>
+                    {formatNumber(
+                      latestAnalysis.result.ramanujan_analysis.dimension_normalized_entropy,
+                      4
+                    )}
+                  </strong>
+                </div>
+                <div className="baseline-meta-item">
+                  <span>Peak-to-Mean Strength</span>
+                  <strong>
+                    {formatNumber(
+                      latestAnalysis.result.ramanujan_analysis.peak_to_mean_strength,
+                      2
+                    )}x
+                  </strong>
+                </div>
+              </div>
+              {latestAnalysis.result.ramanujan_analysis.evidence_note && (
+                <p className="demo-note">
+                  {latestAnalysis.result.ramanujan_analysis.evidence_note}
+                </p>
+              )}
+            </Card>
+          )}
         </div>
       )}
     </div>

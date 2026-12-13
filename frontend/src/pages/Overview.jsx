@@ -184,9 +184,13 @@ function Overview() {
                   </strong>
                 </div>
                 <div className="baseline-meta-item">
-                  <span>Crest Factor</span>
+                  <span>Ramanujan Periodicity</span>
                   <strong>
-                    {formatNumber(latestResult.signal_metrics?.crest_factor, 4)}
+                    {latestResult.ramanujan_analysis
+                      ? latestResult.ramanujan_analysis.dominant_period_samples != null
+                        ? `q=${latestResult.ramanujan_analysis.dominant_period_samples} (${formatNumber(latestResult.ramanujan_analysis.dominant_period_frequency_hz, 1)} Hz)`
+                        : String(latestResult.ramanujan_analysis.periodicity_status || 'unavailable').toUpperCase()
+                      : 'Not reported'}
                   </strong>
                 </div>
               </div>
@@ -198,6 +202,9 @@ function Overview() {
               <div className="baseline-status-actions">
                 <Link to="/signal-analysis">
                   <Button variant="secondary">Signal Analysis</Button>
+                </Link>
+                <Link to="/ramanujan">
+                  <Button variant="secondary">Ramanujan RPT</Button>
                 </Link>
                 <Link to="/anomalies">
                   <Button variant="primary">Anomaly Details</Button>

@@ -9,6 +9,9 @@ import { useVybrix } from '../hooks/useVybrix'
 import { formatNumber } from '../utils/formatters'
 
 function findFeatureMetric(result, featureKey) {
+  const fromFreq = result?.frequency_features?.[featureKey]
+  if (typeof fromFreq === 'number') return fromFreq
+
   const fromSignal = result?.signal_metrics?.[featureKey]
   if (typeof fromSignal === 'number') return fromSignal
 
@@ -154,6 +157,9 @@ function SignalAnalysis() {
         action={
           <div className="header-status-group">
             <StatusBadge status={anomalyStatus} />
+            <Link to="/ramanujan">
+              <Button variant="secondary">Ramanujan View</Button>
+            </Link>
             <Link to="/upload?mode=analyze">
               <Button variant="secondary">Analyze Another</Button>
             </Link>

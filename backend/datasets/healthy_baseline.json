@@ -1,10 +1,67 @@
 {
-    "baseline_id": "baseline_02bb8d11",
+    "schema_version": "2.0",
+    "baseline_id": "baseline_e22b81b4",
     "recordings_used": 3,
     "segments_used": 3,
     "reference_quality": "multi_recording",
     "signal_column": "vibration",
     "sampling_frequency": 12000.0,
+    "capabilities": {
+        "time_domain": true,
+        "frequency_domain": true,
+        "ramanujan": true,
+        "ramanujan_status": "available",
+        "ramanujan_segments_used": 3,
+        "ramanujan_note": "Ramanujan periodicity baseline established across 3 segment(s) (sources: ['composite_window'])."
+    },
+    "feature_groups": {
+        "time_domain": {
+            "rms": {
+                "median": 0.5900431223750076,
+                "mad": 6.100535139308416e-05
+            },
+            "standard_deviation": {
+                "median": 0.5900431223750076,
+                "mad": 6.100535139308416e-05
+            },
+            "peak_amplitude": {
+                "median": 1.1115158160465777,
+                "mad": 0.0773653643277632
+            },
+            "crest_factor": {
+                "median": 1.883982215688223,
+                "mad": 0.13030598245782232
+            }
+        },
+        "frequency_domain": {
+            "dominant_peak_amplitude": {
+                "median": 0.7999981077200786,
+                "mad": 6.816691096811489e-06
+            },
+            "spectral_centroid": {
+                "median": 162.2185151691407,
+                "mad": 0.1945939734837907
+            }
+        },
+        "ramanujan": {
+            "rpt_periodic_energy_ratio": {
+                "median": 0.9976674974860829,
+                "mad": 6.605176395879653e-05
+            },
+            "rpt_dimension_normalized_entropy": {
+                "median": 0.010893406717400907,
+                "mad": 0.00033542757565393
+            },
+            "rpt_dominant_energy_ratio": {
+                "median": 0.9912611541525489,
+                "mad": 0.00011103099652665094
+            },
+            "rpt_dominant_frequency_hz": {
+                "median": 120.0,
+                "mad": 0.0
+            }
+        }
+    },
     "features": {
         "rms": {
             "median": 0.5900431223750076,
@@ -29,7 +86,23 @@
         "spectral_centroid": {
             "median": 162.2185151691407,
             "mad": 0.1945939734837907
+        },
+        "rpt_periodic_energy_ratio": {
+            "median": 0.9976674974860829,
+            "mad": 6.605176395879653e-05
+        },
+        "rpt_dimension_normalized_entropy": {
+            "median": 0.010893406717400907,
+            "mad": 0.00033542757565393
+        },
+        "rpt_dominant_energy_ratio": {
+            "median": 0.9912611541525489,
+            "mad": 0.00011103099652665094
+        },
+        "rpt_dominant_frequency_hz": {
+            "median": 120.0,
+            "mad": 0.0
         }
     },
-    "created_at": "2026-12-13T00:40:04.440911+00:00"
+    "created_at": "2026-12-13T16:26:43.599618+00:00"
 }

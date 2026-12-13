@@ -14,6 +14,7 @@ import VibrationChart from '../components/charts/VibrationChart'
 import { useVybrix } from '../hooks/useVybrix'
 import {
   formatFeatureName,
+  formatGroupName,
   formatNumber,
   formatTimestamp
 } from '../utils/formatters'
@@ -84,6 +85,9 @@ function Anomalies() {
   const StatusIcon = statusInfo.Icon
   const contributors = anomaly.top_contributing_features || []
   const threshold = anomaly.threshold ?? 3.5
+  const groupAssessments = anomaly.group_assessments || {}
+  const contributingGroups = anomaly.contributing_groups || []
+  const groupKeys = ['time_domain', 'frequency_domain', 'ramanujan']
 
   return (
     <div className="anomalies-page">
@@ -123,29 +127,96 @@ function Anomalies() {
 
         <div className="baseline-meta-grid">
           <div className="baseline-meta-item">
-            <span>Deviation Score</span>
-            <strong>{formatNumber(anomaly.score, 4)}</strong>
+            <span>Combined Deviation Score</span>
+            <strong>{formatNumber(anomaly.combined_score ?? anomaly.score, 4)}</strong>
           </div>
           <div className="baseline-meta-item">
             <span>Experimental Threshold</span>
             <strong>{threshold}</strong>
           </div>
           <div className="baseline-meta-item">
-            <span>Score Type</span>
-            <strong>{anomaly.score_type || 'maximum_robust_z_score'}</strong>
+            <span>Baseline Schema</span>
+            <strong>
+              v{anomaly.baseline_schema_version || '1.0'}
+              {anomaly.baseline_capabilities
+                ? anomaly.baseline_capabilities.ramanujan
+                  ? ' (RPT Enabled)'
+                  : ' (Conventional Only)'
+                : ''}
+            </strong>
           </div>
           <div className="baseline-meta-item">
-            <span>Recording</span>
-            <strong>{result.file_info?.filename || '—'}</strong>
+            <span>Contributing Groups</span>
+            <strong>
+              {contributingGroups.length > 0
+                ? contributingGroups.map((g) => formatGroupName(g)).join(', ')
+                : status === 'normal'
+                  ? 'None (Within Limits)'
+                  : '—'}
+            </strong>
           </div>
         </div>
 
-        {anomaly.note && (
+        {(anomaly.assessment_summary || anomaly.note) && (
           <div className="backend-note-box">
-            <strong>Backend Note:</strong> {anomaly.note}
+            {anomaly.assessment_summary && (
+              <div>
+                <strong>Assessment:</strong> {anomaly.assessment_summary}
+              </div>
+            )}
+            {anomaly.note && (
+              <div style={{ marginTop: anomaly.assessment_summary ? 4 : 0 }}>
+                <strong>Backend Note:</strong> {anomaly.note}
+              </div>
+            )}
           </div>
         )}
       </Card>
+
+      {Object.keys(groupAssessments).length > 0 && (
+        <div className="group-assessments-grid">
+          {groupKeys.map((groupKey) => {
+            const grp = groupAssessments[groupKey] || {}
+            const isAvailable = Boolean(grp.available)
+            const grpStatus = isAvailable ? grp.status || 'normal' : 'unavailable'
+            return (
+              <Card key={groupKey}>
+                <div className="group-score-card">
+                  <div className="group-score-header">
+                    <h4>{formatGroupName(groupKey)}</h4>
+                    <StatusBadge status={grpStatus} />
+                  </div>
+
+                  <div className="group-score-value">
+                    <span>Group Normalized Z-Score</span>
+                    <strong>
+                      {isAvailable ? formatNumber(grp.score, 3) : 'N/A'}
+                    </strong>
+                  </div>
+
+                  {isAvailable ? (
+                    <div className="group-substats">
+                      <span>Max Raw Z: {formatNumber(grp.raw_max_z_score, 2)}</span>
+                      <span>RMS Z: {formatNumber(grp.rms_z_score, 2)}</span>
+                      <span>Features: {grp.feature_count ?? 0}</span>
+                    </div>
+                  ) : (
+                    <div className="group-substats">
+                      <span>Excluded from combined score</span>
+                    </div>
+                  )}
+
+                  {grp.reason && (
+                    <p className="demo-note" style={{ margin: 0 }}>
+                      {grp.reason}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      )}
 
       <div className="overview-grid">
         <Card
@@ -216,6 +287,7 @@ function Anomalies() {
                 <thead>
                   <tr>
                     <th>Feature</th>
+                    <th>Domain</th>
                     <th>Observed</th>
                     <th>Baseline Median</th>
                     <th>Robust Z-Score</th>
@@ -228,6 +300,15 @@ function Anomalies() {
                     return (
                       <tr key={item.feature}>
                         <td>{formatFeatureName(item.feature)}</td>
+                        <td>
+                          <span className="group-chip">
+                            {item.group
+                              ? formatGroupName(item.group)
+                              : item.feature?.startsWith('rpt_')
+                                ? 'Ramanujan RPT'
+                                : 'Conventional'}
+                          </span>
+                        </td>
                         <td>{formatNumber(item.observed_value, 4)}</td>
                         <td>{formatNumber(item.baseline_median, 4)}</td>
                         <td>{formatNumber(item.robust_z_score, 3)}</td>

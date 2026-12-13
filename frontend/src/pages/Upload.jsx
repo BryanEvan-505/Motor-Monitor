@@ -588,7 +588,22 @@ function Upload() {
               <span>Sampling Frequency</span>
               <strong>{latestCreatedBaseline.sampling_frequency} Hz</strong>
             </div>
+            {latestCreatedBaseline.schema_version && (
+              <div className="baseline-meta-item">
+                <span>Schema / Ramanujan</span>
+                <strong>
+                  v{latestCreatedBaseline.schema_version} ·{' '}
+                  {latestCreatedBaseline.capabilities?.ramanujan
+                    ? 'RPT Enabled'
+                    : 'Conventional Only'}
+                </strong>
+              </div>
+            )}
           </div>
+
+          {latestCreatedBaseline.capabilities?.ramanujan_note && (
+            <p className="demo-note">{latestCreatedBaseline.capabilities.ramanujan_note}</p>
+          )}
 
           {latestCreatedBaseline.features && (
             <div className="preview-table-wrapper">
@@ -664,6 +679,16 @@ function Upload() {
               <span>Total Samples</span>
               <strong>{latestAnalyzeOutcome.file_info?.total_samples}</strong>
             </div>
+            {latestAnalyzeOutcome.ramanujan_analysis && (
+              <div className="baseline-meta-item">
+                <span>Ramanujan Periodicity</span>
+                <strong>
+                  {latestAnalyzeOutcome.ramanujan_analysis.dominant_period_samples != null
+                    ? `q=${latestAnalyzeOutcome.ramanujan_analysis.dominant_period_samples} (${formatNumber(latestAnalyzeOutcome.ramanujan_analysis.dominant_period_frequency_hz, 1)} Hz)`
+                    : String(latestAnalyzeOutcome.ramanujan_analysis.periodicity_status || 'unavailable').toUpperCase()}
+                </strong>
+              </div>
+            )}
           </div>
 
           {latestAnalyzeOutcome.anomaly?.note && (
@@ -673,6 +698,9 @@ function Upload() {
           <div className="baseline-status-actions">
             <Link to="/signal-analysis">
               <Button variant="secondary">View Signal &amp; Spectrum</Button>
+            </Link>
+            <Link to="/ramanujan">
+              <Button variant="secondary">View Ramanujan RPT</Button>
             </Link>
             <Link to="/anomalies">
               <Button variant="primary">View Anomaly Screening</Button>

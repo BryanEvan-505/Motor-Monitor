@@ -15,12 +15,20 @@ const statusConfig = {
     label: 'NORMAL',
     icon: CheckCircle2
   },
+  detected: {
+    label: 'DETECTED',
+    icon: CheckCircle2
+  },
   warning: {
     label: 'Warning',
     icon: AlertTriangle
   },
   inconclusive: {
     label: 'INCONCLUSIVE',
+    icon: HelpCircle
+  },
+  unavailable: {
+    label: 'UNAVAILABLE',
     icon: HelpCircle
   },
   insufficient: {

@@ -21,8 +21,10 @@ function BaselineStatusCard({
   showActionLinks = true
 }) {
   const { loading, exists, baseline, createdDetails, error } = baselineState
-  const referenceQuality = createdDetails?.reference_quality
-  const segmentsUsed = createdDetails?.segments_used
+  const referenceQuality = baseline?.reference_quality ?? createdDetails?.reference_quality
+  const segmentsUsed = baseline?.segments_used ?? createdDetails?.segments_used
+  const schemaVersion = baseline?.schema_version ?? createdDetails?.schema_version
+  const capabilities = baseline?.capabilities ?? createdDetails?.capabilities
 
   let badgeStatus = 'warning'
   let badgeLabel = 'No Baseline'
@@ -113,6 +115,26 @@ function BaselineStatusCard({
             <div className="baseline-meta-item">
               <span>Reference Quality</span>
               <strong>{formatReferenceQuality(referenceQuality)}</strong>
+            </div>
+          )}
+
+          {schemaVersion && (
+            <div className="baseline-meta-item">
+              <span>Baseline Schema</span>
+              <strong>v{schemaVersion}</strong>
+            </div>
+          )}
+
+          {capabilities && (
+            <div className="baseline-meta-item">
+              <span>Ramanujan Baseline</span>
+              <strong>
+                {capabilities.ramanujan
+                  ? `Active (${capabilities.ramanujan_segments_used ?? segmentsUsed ?? 0} seg)`
+                  : capabilities.ramanujan_status === 'legacy_missing'
+                    ? 'Legacy v1.0 (N/A)'
+                    : 'Unavailable'}
+              </strong>
             </div>
           )}
         </div>

@@ -36,7 +36,11 @@ export function formatFeatureName(featureKey) {
     peak_to_peak: 'Peak-to-Peak Amplitude',
     crest_factor: 'Crest Factor',
     dominant_peak_amplitude: 'Dominant Peak Amplitude',
-    spectral_centroid: 'Spectral Centroid'
+    spectral_centroid: 'Spectral Centroid',
+    rpt_periodic_energy_ratio: 'RPT Periodic Energy Ratio',
+    rpt_dimension_normalized_entropy: 'RPT Dimension-Normalized Entropy',
+    rpt_dominant_energy_ratio: 'RPT Dominant Energy Ratio',
+    rpt_dominant_frequency_hz: 'RPT Dominant Frequency (Hz)'
   }
   return (
     labels[featureKey] ||
@@ -44,6 +48,22 @@ export function formatFeatureName(featureKey) {
       .replace(/_/g, ' ')
       .replace(/\b\w/g, (c) => c.toUpperCase())
   )
+}
+
+export function formatGroupName(groupKey) {
+  const labels = {
+    time_domain: 'Time-Domain',
+    frequency_domain: 'FFT Frequency',
+    ramanujan: 'Ramanujan RPT'
+  }
+  return labels[groupKey] || formatFeatureName(groupKey)
+}
+
+export function formatPercent(ratio, decimals = 1) {
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) {
+    return '—'
+  }
+  return `${(ratio * 100).toFixed(decimals)}%`
 }
 
 export function extractWaveformPoints(dataset, signalColumn, frequency, maxPoints = 5000) {

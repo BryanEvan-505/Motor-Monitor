@@ -86,9 +86,13 @@ export function VybrixProvider({ children }) {
       exists: true,
       baseline: {
         baseline_id: createdBaseline.baseline_id,
+        schema_version: createdBaseline.schema_version,
         recordings_used: createdBaseline.recordings_used,
+        segments_used: createdBaseline.segments_used,
+        reference_quality: createdBaseline.reference_quality,
         signal_column: createdBaseline.signal_column,
         sampling_frequency: createdBaseline.sampling_frequency,
+        capabilities: createdBaseline.capabilities || null,
         created_at: createdBaseline.created_at
       },
       createdDetails: createdBaseline,

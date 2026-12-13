@@ -449,9 +449,112 @@
   margin-top: 18px;
 }
 
+.ramanujan-page > .ui-card,
+.anomalies-page > .ui-card {
+  margin-bottom: 22px;
+}
+
+.group-assessments-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.group-score-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group-score-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.group-score-header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.group-score-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: rgba(21, 83, 63, 0.12);
+}
+
+.group-score-value span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.group-score-value strong {
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.group-substats {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.divisor-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.divisor-pill {
+  padding: 4px 9px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: rgba(21, 83, 63, 0.14);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.divisor-pill.highlight {
+  border-color: var(--color-sage);
+  background: rgba(156, 176, 128, 0.16);
+  color: var(--color-white);
+  font-weight: 600;
+}
+
+.divisor-pill.residual {
+  border-color: #8A7545;
+  color: #D8B76A;
+}
+
+.group-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: rgba(21, 83, 63, 0.15);
+  color: var(--color-sage);
+  font-size: 11px;
+}
+
 @media (max-width: 1100px) {
   .signal-metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .group-assessments-grid {
+    grid-template-columns: 1fr;
   }
 }
 
