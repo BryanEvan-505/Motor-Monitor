@@ -101,7 +101,13 @@ export function parseCsvFile(selectedFile) {
           return
         }
 
-        if (results.errors && results.errors.length > 0) {
+        // Single-column CSVs have no delimiter character, so PapaParse emits
+        // UndetectableDelimiter while still parsing the single column cleanly.
+        const formattingErrors = (results.errors || []).filter(
+          (err) => !(err.code === 'UndetectableDelimiter' && fields.length === 1)
+        )
+
+        if (formattingErrors.length > 0) {
           reject(new Error(`"${selectedFile.name}" contains CSV formatting errors.`))
           return
         }
