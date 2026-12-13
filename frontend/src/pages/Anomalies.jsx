@@ -88,6 +88,17 @@ function Anomalies() {
   const groupAssessments = anomaly.group_assessments || {}
   const contributingGroups = anomaly.contributing_groups || []
   const groupKeys = ['time_domain', 'frequency_domain', 'ramanujan']
+  const getFeatureGroupStatus = (item) => {
+    if (status === 'inconclusive') return 'inconclusive'
+    const assessment = groupAssessments[item.group]
+    return assessment?.available ? assessment.status || 'inconclusive' : 'unavailable'
+  }
+  const groupStatusColor = (item) => {
+    const featureGroupStatus = getFeatureGroupStatus(item)
+    if (featureGroupStatus === 'anomalous') return '#E58A8A'
+    if (featureGroupStatus === 'normal') return '#9CB080'
+    return '#A8ADB5'
+  }
 
   return (
     <div className="anomalies-page">
@@ -221,7 +232,7 @@ function Anomalies() {
       <div className="overview-grid">
         <Card
           title="Contributing Feature Deviation"
-          subtitle={`Robust z-scores compared against threshold (${threshold})`}
+          subtitle="Raw feature robust z-scores; bar color reflects the backend group assessment, not a feature-level threshold."
         >
           {contributors.length > 0 ? (
             <VibrationChart
@@ -231,44 +242,15 @@ function Anomalies() {
                   y: contributors.map((item) => item.robust_z_score),
                   type: 'bar',
                   marker: {
-                    color: contributors.map((item) =>
-                      item.robust_z_score > threshold ? '#E58A8A' : '#9CB080'
-                    )
+                    color: contributors.map(groupStatusColor)
                   },
-                  name: 'Robust Z-Score'
+                  name: 'Raw Robust Z-Score'
                 }
               ]}
               layout={{
                 showlegend: false,
                 xaxis: { title: 'Feature' },
-                yaxis: { title: 'Robust Z-Score (dimensionless)' },
-                shapes: [
-                  {
-                    type: 'line',
-                    xref: 'paper',
-                    x0: 0,
-                    x1: 1,
-                    y0: threshold,
-                    y1: threshold,
-                    line: {
-                      color: '#D8B76A',
-                      width: 2,
-                      dash: 'dash'
-                    }
-                  }
-                ],
-                annotations: [
-                  {
-                    xref: 'paper',
-                    x: 1,
-                    y: threshold,
-                    xanchor: 'right',
-                    yanchor: 'bottom',
-                    text: `Threshold (${threshold})`,
-                    showarrow: false,
-                    font: { color: '#D8B76A', size: 11 }
-                  }
-                ]
+                yaxis: { title: 'Raw Robust Z-Score (dimensionless)' }
               }}
               height={320}
             />
@@ -291,12 +273,12 @@ function Anomalies() {
                     <th>Observed</th>
                     <th>Baseline Median</th>
                     <th>Robust Z-Score</th>
-                    <th>Check</th>
+                    <th>Group Assessment</th>
                   </tr>
                 </thead>
                 <tbody>
                   {contributors.map((item) => {
-                    const exceeded = item.robust_z_score > threshold
+                    const featureGroupStatus = getFeatureGroupStatus(item)
                     return (
                       <tr key={item.feature}>
                         <td>{formatFeatureName(item.feature)}</td>
@@ -314,19 +296,15 @@ function Anomalies() {
                         <td>{formatNumber(item.robust_z_score, 3)}</td>
                         <td>
                           <StatusBadge
-                            status={
-                              status === 'inconclusive'
-                                ? 'inconclusive'
-                                : exceeded
-                                  ? 'anomalous'
-                                  : 'normal'
-                            }
+                            status={featureGroupStatus}
                             label={
-                              status === 'inconclusive'
-                                ? 'Inconclusive'
-                                : exceeded
-                                  ? 'Above Threshold'
-                                  : 'Within Limit'
+                              featureGroupStatus === 'anomalous'
+                                ? 'Group Anomalous'
+                                : featureGroupStatus === 'normal'
+                                  ? 'Group Normal'
+                                  : featureGroupStatus === 'unavailable'
+                                    ? 'Unavailable'
+                                    : 'Inconclusive'
                             }
                           />
                         </td>
